@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'firebase_options.dart';
 
+import 'tictactoe_screen.dart';
 import 'competence_screen.dart';
 
 
@@ -9,9 +10,9 @@ void main() async {
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
 );
-  runApp(const MaterialApp(
+  runApp( MaterialApp(
     debugShowCheckedModeBanner: false,
-    home: FlicButtonLogScreen(serialNumber: 'BJ20-G19181',)
+    home: ArcadeGameScreen()
   ),
    );
 }
