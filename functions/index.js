@@ -7,7 +7,7 @@ const cors = corsFromModule({ origin: true });
 const app = initializeApp();
 const db = getFirestore(app);
 
-// 틱택토 승리 매트릭스 배열 정의 (가로, 세로, 대각선 직선 라인 조합)
+// 틱택토 승리 매트릭스 배열
 const WINNING_COMBINATIONS = [
   [0, 1, 2], [3, 4, 5], [6, 7, 8], // 가로
   [0, 3, 6], [1, 4, 7], [2, 5, 8], // 세로
@@ -25,7 +25,7 @@ function checkWinner(board) {
   return 0; // 아직 승리자 없음
 }
 
-// [기능 완성] Flic 버튼 신호 수신 및 실시간 게임 상태 연산 핸들러
+// Flic 버튼 신호 수신 및 실시간 게임 상태 연산 핸들러
 export const handleFlicEvent = functions.https.onRequest((req, res) => {
   return cors(req, res, async () => {
     if (req.method !== 'POST') {
@@ -45,7 +45,7 @@ export const handleFlicEvent = functions.https.onRequest((req, res) => {
 
         const gameData = gameDoc.data();
         
-        // ⚠️ 이미 게임이 끝났거나 본인 턴이 아니면 모든 조작 인터럽트 차단
+        // 이미 게임이 끝났거나 본인 턴이 아니면 모든 조작 인터럽트 차단
         if (gameData.status !== "playing" || gameData.turn !== playerId) return;
 
         let currentPos = gameData.players[playerId].currentPos;
@@ -67,13 +67,20 @@ export const handleFlicEvent = functions.https.onRequest((req, res) => {
             currentPos = y * 3 + x;
           }
         } 
-        else if (clickType === "DoubleClick" && buttonType === "duo") {
-          // Player 2 (Duo - DoubleClick): 우측으로 한 칸 이동 (x축 제어)
-          let x = currentPos % 3;
-          let y = Math.floor(currentPos / 3);
-          x = (x + 1) % 3;
-          currentPos = y * 3 + x;
-        } 
+        else if(clickType === "DoubleClick") {
+            let x = currentPos % 3;
+            let y = Math.floor(currentPos / 3);
+            y = (y + 1) % 3;
+            currentPos = y * 3 + x;
+        }
+        // 추후 빅/스몰 버튼 구분 개발 위해 주석화
+        // else if (clickType === "DoubleClick" && buttonType === "duo") {
+        //   // Player 2 (Duo - DoubleClick): 우측으로 한 칸 이동 (x축 제어)
+        //   let x = currentPos % 3;
+        //   let y = Math.floor(currentPos / 3);
+        //   x = (x + 1) % 3;
+        //   currentPos = y * 3 + x;
+        // } 
         // 2. 영역 점령 세부 로직 분기 (Hold)
         else if (clickType === "Hold") {
           if (board[currentPos] === 0) {
@@ -95,7 +102,6 @@ export const handleFlicEvent = functions.https.onRequest((req, res) => {
           }
         }
 
-        // [교정안] 버그를 내던 대괄호 리터럴 키 문법을 제거하고 안전한 객체 구조 선언
         const updatePayload = {
           board: board,
           status: status,
@@ -103,7 +109,6 @@ export const handleFlicEvent = functions.https.onRequest((req, res) => {
           turn: nextTurn
         };
         
-        // Firestore가 명확하게 인지하는 하위 도메인 Dot notation 경로 명시적 주입
         updatePayload["players." + playerId + ".currentPos"] = currentPos;
 
         transaction.update(gameRef, updatePayload);
@@ -117,7 +122,7 @@ export const handleFlicEvent = functions.https.onRequest((req, res) => {
   });
 });
 
-// [신규 추가] 게임을 완전히 제로 상태로 되돌리는 다시하기 API 엔드포인트
+// 게임을 완전히 제로 상태로 되돌리는 다시하기 API 엔드포인트
 export const resetGame = functions.https.onRequest((req, res) => {
   return cors(req, res, async () => {
     const gameRef = db.collection("game_state").doc("arcade");
